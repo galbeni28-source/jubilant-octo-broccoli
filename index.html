@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RSK Monitor</title>
+    <style>
+        :root {
+            --bg-color: #f0f2f5;
+            --card-bg: #ffffff;
+            --primary-blue: #007bff;
+            --danger-red: #ef4444;
+            --success-yellow: #facc15;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+            transition: background-color 0.3s;
+        }
+
+        /* Haupt-Container (App-Style) */
+        .app-container {
+            width: 100%;
+            max-width: 400px;
+            background: var(--card-bg);
+            border-radius: 30px;
+            padding: 25px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            text-align: center;
+            transition: background-color 0.3s;
+        }
+
+        /* Status-Farben für den gesamten Hintergrund bei Alarm */
+        body.alarm-red { background-color: var(--danger-red); }
+        body.alarm-red .app-container { border: 4px solid white; }
+
+        /* Header */
+        .header-title {
+            color: var(--primary-blue);
+            font-size: 22px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            transition: color 0.3s;
+        }
+
+        .status-banner {
+            width: 100%;
+            padding: 15px 0;
+            border-radius: 15px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            display: none; /* Standardmäßig versteckt */
+        }
+
+        .status-banner.active { display: block; background: var(--success-yellow); color: black; }
+
+        /* Input */
+        .name-input {
+            width: 90%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 16px;
+        }
+
+        /* App-Liste Box */
+        .selection-box {
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 20px;
+            padding: 15px;
+            text-align: left;
+            margin-bottom: 20px;
+        }
+
+        .category-title {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .app-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            background: white;
+            border-radius: 10px;
+            margin-bottom: 8px;
+            border: 1px solid #eee;
+            cursor: pointer;
+        }
+
+        .app-item.selected { border-color: var(--primary-blue); background: #eef6ff; }
+
+        .app-name { font-size: 15px; color: #333; }
+        
+        /* Buttons */
+        .btn {
+            width: 100%;
+            padding: 15px;
+            border-radius: 15px;
+            border: none;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: transform 0.1s;
+        }
+
+        .btn:active { transform: scale(0.98); }
+        .btn-yellow { background: var(--success-yellow); color: black; }
+        .btn-red { background: var(--danger-red); color: white; margin-top: 15px; }
+
+    </style>
+</head>
+<body id="body">
+
+<div class="app-container" id="appBox">
+    <div id="statusBanner" class="status-banner">Status: Fertig</div>
+    <div class="header-title" id="headerText">Monitor aktiv</div>
+
+    <input type="text" class="name-input" placeholder="Dein Vorname">
+
+    <p style="font-size: 12px; color: #666;">Was nutzt du gerade? (Mehrfachwahl)</p>
+
+    <div class="selection-box">
+        <div class="category-title">Plattformen / Apps</div>
+        
+        <div class="app-item" onclick="toggleApp(this)"><span class="app-name">Mebis</span></div>
+        <div class="app-item" onclick="toggleApp(this)"><span class="app-name">Schulmanager</span></div>
+        <div class="app-item" onclick="toggleApp(this)"><span class="app-name">Anton</span></div>
+        <div class="app-item" onclick="toggleApp(this)"><span class="app-name">Mathegym</span></div>
+        <div class="app-item" onclick="toggleApp(this)"><span class="app-name">LearningApps</span></div>
+        <div class="app-item" onclick="toggleApp(this)"><span class="app-name">Wikipedia</span></div>
+        <div class="app-item" onclick="toggleApp(this)"><span class="app-name">YouTube</span></div>
+    </div>
+
+    <button class="btn btn-yellow" onclick="setFinished()">FERTIG (Gelb schalten)</button>
+    <button class="btn btn-red" onclick="leaveLobby()">Lobby verlassen</button>
+
+    <p style="font-size: 12px; color: #999; margin-top: 15px;">Schüler im Monitor: 0</p>
+</div>
+
+<script>
+    const body = document.getElementById('body');
+    const headerText = document.getElementById('headerText');
+    const statusBanner = document.getElementById('statusBanner');
+    let isFinished = false;
+
+    // Apps auswählen
+    function toggleApp(el) {
+        el.classList.toggle('selected');
+    }
+
+    // FERTIG-Modus (Gelb)
+    function setFinished() {
+        isFinished = !isFinished;
+        if (isFinished) {
+            statusBanner.classList.add('active');
+            headerText.style.display = 'none'; // Versteckt "Monitor aktiv" wenn gelb
+        } else {
+            statusBanner.classList.remove('active');
+            headerText.style.display = 'block';
+        }
+    }
+
+    // APP-WECHSEL Erkennung (Rot)
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+            // Nutzer verlässt die App -> ROT
+            body.classList.add('alarm-red');
+        } else {
+            // Nutzer kommt zurück -> ROT weg
+            body.classList.remove('alarm-red');
+        }
+    });
+
+    // LEAVE-Button Fix
+    function leaveLobby() {
+        if (confirm("Möchtest du wirklich gehen?")) {
+            document.getElementById('appBox').innerHTML = `
+                <h2 style="color:var(--primary-blue)">Lobby verlassen</h2>
+                <button class="btn btn-yellow" onclick="location.reload()">Neu starten</button>
+            `;
+            body.classList.remove('alarm-red');
+        }
+    }
+</script>
+
+</body>
+</html>
